@@ -1,4 +1,4 @@
-import { getRandomInteger, getRandomArrayElement } from '../utils.js';
+import { getRandomInteger, getRandomArrayElement } from '../utils/common.js';
 import { CITIES, LOREM_SENTENCES } from '../const.js';
 
 const MIN_PHOTOS = 1;

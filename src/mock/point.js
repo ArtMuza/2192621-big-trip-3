@@ -1,12 +1,12 @@
-import { getRandomInteger, getRandomArrayElement } from '../utils.js';
+import { getRandomInteger, getRandomArrayElement } from '../utils/common.js';
 import { POINT_TYPES } from '../const.js';
 import { mockDestinations } from './destination.js';
 import { mockOffers } from './offer.js';
 
 const MIN_PRICE = 1;
 const MAX_PRICE = 1000;
-const MAX_OFFERS = 3;
 const MIN_OFFERS = 0;
+const MAX_OFFERS = 3;
 
 const generatePoint = (id) => {
   const type = getRandomArrayElement(POINT_TYPES);

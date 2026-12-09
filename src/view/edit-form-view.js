@@ -1,5 +1,6 @@
-import { createElement } from '../render.js';
-import { humanizePointFormDate, capitalize } from '../utils.js';
+import AbstractView from '../framework/view/abstract-view.js';
+import { humanizePointFormDate } from '../utils/point.js';
+import { capitalize } from '../utils/common.js';
 import { POINT_TYPES } from '../const.js';
 
 const BLANK_POINT = {
@@ -126,26 +127,39 @@ function createEditFormTemplate(point, destination, offers) {
               </li>`;
 }
 
-export default class EditFormView {
-  constructor({ point = BLANK_POINT, destination = null, offers = [] }) {
-    this.point = point;
-    this.destination = destination;
-    this.offers = offers;
+export default class EditFormView extends AbstractView {
+  #point = null;
+  #destination = null;
+  #offers = null;
+  #handleFormSubmit = null;
+  #handleRollupClick = null;
+
+  constructor({ point = BLANK_POINT, destination = null, offers = [], onFormSubmit, onRollupClick }) {
+    super();
+    this.#point = point;
+    this.#destination = destination;
+    this.#offers = offers;
+    this.#handleFormSubmit = onFormSubmit;
+    this.#handleRollupClick = onRollupClick;
+
+    this.element.querySelector('.event--edit')
+      .addEventListener('submit', this.#formSubmitHandler);
+
+    this.element.querySelector('.event__rollup-btn')
+      .addEventListener('click', this.#rollupClickHandler);
   }
 
-  getTemplate() {
-    return createEditFormTemplate(this.point, this.destination, this.offers);
+  get template() {
+    return createEditFormTemplate(this.#point, this.#destination, this.#offers);
   }
 
-  getElement() {
-    if (!this.element) {
-      this.element = createElement(this.getTemplate());
-    }
+  #formSubmitHandler = (evt) => {
+    evt.preventDefault();
+    this.#handleFormSubmit();
+  };
 
-    return this.element;
-  }
-
-  removeElement() {
-    this.element = null;
-  }
+  #rollupClickHandler = (evt) => {
+    evt.preventDefault();
+    this.#handleRollupClick();
+  };
 }

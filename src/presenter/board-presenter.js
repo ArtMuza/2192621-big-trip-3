@@ -3,44 +3,92 @@ import FilterView from '../view/filter-view.js';
 import PointListView from '../view/point-list-view.js';
 import PointView from '../view/point-view.js';
 import EditFormView from '../view/edit-form-view.js';
-import { render, RenderPosition } from '../render.js';
+import { render, replace } from '../framework/render.js';
+
+const ESCAPE_KEY = 'Escape';
 
 export default class BoardPresenter {
-  constructor({ boardContainer, filterContainer, pointsModel }) {
-    this.boardContainer = boardContainer;
-    this.filterContainer = filterContainer;
-    this.pointListComponent = new PointListView();
-    this.pointsModel = pointsModel;
-  }
+  #boardContainer = null;
+  #filterContainer = null;
+  #pointListComponent = new PointListView();
+  #pointsModel = null;
+  #boardPoints = [];
 
-  getPointData(point) {
-    return {
-      point,
-      destination: this.pointsModel.getDestinationById(point.destinationId),
-      offers: this.pointsModel.getOffersByIds(point.offerIds)
-    };
+  constructor({ boardContainer, filterContainer, pointsModel }) {
+    this.#boardContainer = boardContainer;
+    this.#filterContainer = filterContainer;
+    this.#pointsModel = pointsModel;
   }
 
   init() {
-    this.boardPoints = [...this.pointsModel.getPoints()];
+    this.#boardPoints = [...this.#pointsModel.points];
+    this.#renderBoard();
+  }
 
-    render(new FilterView(), this.filterContainer);
-    render(new SortView(), this.boardContainer);
+  #renderBoard() {
+    render(new FilterView(), this.#filterContainer);
+    render(new SortView(), this.#boardContainer);
+    render(this.#pointListComponent, this.#boardContainer);
 
-    const firstPoint = this.boardPoints[0];
-    const firstDestination = this.pointsModel.getDestinationById(firstPoint.destinationId);
-    const allOffersForFirstPoint = this.pointsModel.getOffersByType(firstPoint.type);
-
-    render(this.pointListComponent, this.boardContainer);
-
-    render(new EditFormView({
-      point: firstPoint,
-      destination: firstDestination,
-      offers: allOffersForFirstPoint
-    }), this.pointListComponent.getElement(), RenderPosition.AFTERBEGIN);
-
-    for (let i = 0; i < this.boardPoints.length; i++) {
-      render(new PointView(this.getPointData(this.boardPoints[i])), this.pointListComponent.getElement());
+    for (let i = 0; i < this.#boardPoints.length; i++) {
+      this.#renderPoint(this.#boardPoints[i]);
     }
+  }
+
+  #getPointData(point) {
+    return {
+      point,
+      destination: this.#pointsModel.getDestinationById(point.destinationId),
+      selectedOffers: this.#pointsModel.getOffersByIds(point.offerIds),
+      allOffers: this.#pointsModel.getOffersByType(point.type)
+    };
+  }
+
+  #renderPoint(point) {
+    const pointData = this.#getPointData(point);
+
+    const escKeyDownHandler = (evt) => {
+      if (evt.key === ESCAPE_KEY) {
+        evt.preventDefault();
+        closeForm();
+      }
+    };
+
+    const pointComponent = new PointView({
+      point: pointData.point,
+      destination: pointData.destination,
+      offers: pointData.selectedOffers,
+      onRollupClick: () => {
+        replaceCardToForm();
+        document.addEventListener('keydown', escKeyDownHandler);
+      }
+    });
+
+    const pointEditComponent = new EditFormView({
+      point: pointData.point,
+      destination: pointData.destination,
+      offers: pointData.allOffers,
+      onFormSubmit: () => {
+        closeForm();
+      },
+      onRollupClick: () => {
+        closeForm();
+      }
+    });
+
+    function replaceCardToForm() {
+      replace(pointEditComponent, pointComponent);
+    }
+
+    function replaceFormToCard() {
+      replace(pointComponent, pointEditComponent);
+    }
+
+    function closeForm() {
+      replaceFormToCard();
+      document.removeEventListener('keydown', escKeyDownHandler);
+    }
+
+    render(pointComponent, this.#pointListComponent.element);
   }
 }
