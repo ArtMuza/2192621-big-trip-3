@@ -20,4 +20,11 @@ const LOREM_SENTENCES = [
   'Phasellus eros mauris, condimentum sed nibh vitae, sodales efficitur ipsum.',
 ];
 
-export { POINT_TYPES, CITIES, LOREM_SENTENCES };
+const FilterType = {
+  EVERYTHING: 'everything',
+  FUTURE: 'future',
+  PRESENT: 'present',
+  PAST: 'past',
+};
+
+export { POINT_TYPES, CITIES, LOREM_SENTENCES, FilterType };
