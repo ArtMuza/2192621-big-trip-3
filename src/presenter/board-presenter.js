@@ -4,6 +4,8 @@ import PointListView from '../view/point-list-view.js';
 import PointView from '../view/point-view.js';
 import EditFormView from '../view/edit-form-view.js';
 import { render, replace } from '../framework/render.js';
+import { generateFilter } from '../mock/filter.js';
+import NoPointView from '../view/no-point-view.js';
 
 const ESCAPE_KEY = 'Escape';
 
@@ -26,8 +28,16 @@ export default class BoardPresenter {
   }
 
   #renderBoard() {
-    render(new FilterView(), this.#filterContainer);
+    const filters = generateFilter(this.#boardPoints);
+    render(new FilterView({ filters }), this.#filterContainer);
+
+    if (this.#boardPoints.length === 0) {
+      render(new NoPointView(), this.#boardContainer);
+      return;
+    }
+
     render(new SortView(), this.#boardContainer);
+
     render(this.#pointListComponent, this.#boardContainer);
 
     for (let i = 0; i < this.#boardPoints.length; i++) {
