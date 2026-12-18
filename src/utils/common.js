@@ -4,4 +4,6 @@ const getRandomInteger = (min, max) => Math.floor(Math.random() * (max - min + 1
 
 const capitalize = (word) => `${word[0].toUpperCase()}${word.slice(1)}`;
 
-export { getRandomArrayElement, getRandomInteger, capitalize };
+const updateItem = (items, update) => items.map((item) => item.id === update.id ? update : item);
+
+export { getRandomArrayElement, getRandomInteger, capitalize, updateItem };
