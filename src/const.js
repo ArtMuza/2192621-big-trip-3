@@ -27,4 +27,10 @@ const FilterType = {
   PAST: 'past',
 };
 
-export { POINT_TYPES, CITIES, LOREM_SENTENCES, FilterType };
+const SortType = {
+  DAY: 'day',
+  TIME: 'time',
+  PRICE: 'price'
+};
+
+export { POINT_TYPES, CITIES, LOREM_SENTENCES, FilterType, SortType };

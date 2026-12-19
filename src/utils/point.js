@@ -30,6 +30,17 @@ const isPointPast = (dateTo) => dayjs(dateTo).isBefore(dayjs());
 const isPointPresent = (dateFrom, dateTo) =>
   dayjs(dateFrom).isSameOrBefore(dayjs()) && dayjs(dateTo).isSameOrAfter(dayjs());
 
+const sortPointByDay = (pointA, pointB) =>
+  dayjs(pointA.dateFrom).diff(dayjs(pointB.dateFrom));
+
+const sortPointByTime = (pointA, pointB) => {
+  const durationA = dayjs(pointA.dateTo).diff(dayjs(pointA.dateFrom));
+  const durationB = dayjs(pointB.dateTo).diff(dayjs(pointB.dateFrom));
+  return durationB - durationA;
+};
+
+const sortPointByPrice = (pointA, pointB) => pointB.basePrice - pointA.basePrice;
+
 export {
   humanizePointDate,
   humanizePointFormDate,
@@ -39,4 +50,7 @@ export {
   isPointFuture,
   isPointPast,
   isPointPresent,
+  sortPointByDay,
+  sortPointByTime,
+  sortPointByPrice
 };
