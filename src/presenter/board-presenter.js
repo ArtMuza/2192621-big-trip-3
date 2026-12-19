@@ -6,6 +6,8 @@ import { render } from '../framework/render.js';
 import { generateFilter } from '../mock/filter.js';
 import NoPointView from '../view/no-point-view.js';
 import { updateItem } from '../utils/common.js';
+import { sortPointByDay, sortPointByTime, sortPointByPrice } from '../utils/point.js';
+import { SortType } from '../const.js';
 export default class BoardPresenter {
   #boardContainer = null;
   #filterContainer = null;
@@ -15,6 +17,8 @@ export default class BoardPresenter {
 
   #pointPresenters = new Map();
 
+  #currentSortType = SortType.DAY;
+
   constructor({ boardContainer, filterContainer, pointsModel }) {
     this.#boardContainer = boardContainer;
     this.#filterContainer = filterContainer;
@@ -23,25 +27,32 @@ export default class BoardPresenter {
 
   init() {
     this.#boardPoints = [...this.#pointsModel.points];
+
+    this.#sortPoints(SortType.DAY);
+
     this.#renderBoard();
   }
 
-  #renderBoard() {
-    const filters = generateFilter(this.#boardPoints);
-    render(new FilterView({ filters }), this.#filterContainer);
-
-    if (this.#boardPoints.length === 0) {
-      render(new NoPointView(), this.#boardContainer);
-      return;
+  #sortPoints(sortType) {
+    switch (sortType) {
+      case SortType.DAY:
+        this.#boardPoints.sort(sortPointByDay);
+        break;
+      case SortType.TIME:
+        this.#boardPoints.sort(sortPointByTime);
+        break;
+      case SortType.PRICE:
+        this.#boardPoints.sort(sortPointByPrice);
+        break;
     }
+    this.#currentSortType = sortType;
+  }
 
-    render(new SortView(), this.#boardContainer);
-
-    render(this.#pointListComponent, this.#boardContainer);
-
-    for (let i = 0; i < this.#boardPoints.length; i++) {
-      this.#renderPoint(this.#boardPoints[i]);
-    }
+  #renderSort() {
+    const sortComponent = new SortView({
+      onSortTypeChange: this.#handleSortTypeChange
+    });
+    render(sortComponent, this.#boardContainer);
   }
 
   #getPointData(point) {
@@ -67,6 +78,29 @@ export default class BoardPresenter {
     this.#pointPresenters.set(point.id, pointPresenter);
   }
 
+  #clearPointList() {
+    this.#pointPresenters.forEach((presenter) => presenter.destroy());
+    this.#pointPresenters.clear();
+  }
+
+  #renderPointList() {
+    render(this.#pointListComponent, this.#boardContainer);
+    this.#boardPoints.forEach((point) => this.#renderPoint(point));
+  }
+
+  #renderBoard() {
+    const filters = generateFilter(this.#boardPoints);
+    render(new FilterView({ filters }), this.#filterContainer);
+
+    if (this.#boardPoints.length === 0) {
+      render(new NoPointView(), this.#boardContainer);
+      return;
+    }
+
+    this.#renderSort();
+    this.#renderPointList();
+  }
+
   #handleModeChange = () => {
     this.#pointPresenters.forEach((presenter) => presenter.resetView());
   };
@@ -77,5 +111,14 @@ export default class BoardPresenter {
     const pointData = this.#getPointData(updatedPoint);
     this.#pointPresenters.get(updatedPoint.id)
       .init(pointData.point, pointData.destination, pointData.offers);
+  };
+
+  #handleSortTypeChange = (sortType) => {
+    if (this.#currentSortType === sortType) {
+      return;
+    }
+    this.#sortPoints(sortType);
+    this.#clearPointList();
+    this.#renderPointList();
   };
 }

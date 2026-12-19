@@ -21,8 +21,8 @@ const generatePoint = (id) => {
     id,
     type,
     destinationId: destination.id,
-    dateFrom: new Date('2019-03-18T10:30'),
-    dateTo: new Date('2019-03-18T11:00'),
+    dateFrom: new Date(2019, 2, 18 + id, 10, 30),
+    dateTo: new Date(2019, 2, 18 + id, 11, 30 + id * 10),
     basePrice: getRandomInteger(MIN_PRICE, MAX_PRICE),
     offerIds,
     isFavorite: Boolean(getRandomArrayElement([true, false]))
