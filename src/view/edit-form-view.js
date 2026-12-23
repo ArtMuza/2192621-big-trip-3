@@ -1,4 +1,4 @@
-import AbstractView from '../framework/view/abstract-view.js';
+import AbstractStatefulView from '../framework/view/abstract-stateful-view.js';
 import { humanizePointFormDate } from '../utils/point.js';
 import { capitalize } from '../utils/common.js';
 import { POINT_TYPES } from '../const.js';
@@ -46,11 +46,11 @@ function createTypesTemplate(currentType) {
   `).join('');
 }
 
-function createEditFormTemplate(point, destination, offers) {
-  const { type, dateFrom, dateTo, basePrice } = point;
+function createEditFormTemplate(state) {
+  const { type, dateFrom, dateTo, basePrice, destination, allOffersByType, destinations } = state;
   const startDate = humanizePointFormDate(dateFrom);
   const endDate = humanizePointFormDate(dateTo);
-  const offersTemplate = createOffersTemplate(point, offers);
+  const offersTemplate = createOffersTemplate(state, allOffersByType[type] || []);
   const photosTemplate = createPhotosTemplate(destination);
 
   return `<li class="trip-events__item">
@@ -77,9 +77,7 @@ function createEditFormTemplate(point, destination, offers) {
                     </label>
                     <input class="event__input  event__input--destination" id="event-destination-1" type="text" name="event-destination" value="${destination ? destination.name : ''}" list="destination-list-1">
                     <datalist id="destination-list-1">
-                      <option value="Amsterdam"></option>
-                      <option value="Geneva"></option>
-                      <option value="Chamonix"></option>
+                    ${destinations.map((city) => `<option value="${city.name}"></option>`).join('')}
                     </datalist>
                   </div>
 
@@ -127,30 +125,47 @@ function createEditFormTemplate(point, destination, offers) {
               </li>`;
 }
 
-export default class EditFormView extends AbstractView {
-  #point = null;
-  #destination = null;
-  #offers = null;
+export default class EditFormView extends AbstractStatefulView {
   #handleFormSubmit = null;
   #handleRollupClick = null;
 
-  constructor({ point = BLANK_POINT, destination = null, offers = [], onFormSubmit, onRollupClick }) {
+  constructor({ point = BLANK_POINT, destination = null, allOffersByType = {}, destinations = [], onFormSubmit, onRollupClick }) {
     super();
-    this.#point = point;
-    this.#destination = destination;
-    this.#offers = offers;
+    this._setState(EditFormView.parsePointToState(point, destination, allOffersByType, destinations));
     this.#handleFormSubmit = onFormSubmit;
     this.#handleRollupClick = onRollupClick;
 
+    this._restoreHandlers();
+  }
+
+  _restoreHandlers() {
     this.element.querySelector('.event--edit')
       .addEventListener('submit', this.#formSubmitHandler);
 
     this.element.querySelector('.event__rollup-btn')
       .addEventListener('click', this.#rollupClickHandler);
+
+    this.element.querySelector('.event__type-group')
+      .addEventListener('change', this.#typeChangeHandler);
+
+    this.element.querySelector('.event__input--destination')
+      .addEventListener('change', this.#destinationChangeHandler);
+
+    this.element.querySelector('.event__input--price')
+      .addEventListener('input', this.#priceChangeHandler);
+
+    this.element.querySelector('.event__available-offers')
+      .addEventListener('change', this.#offersChangeHandler);
   }
 
   get template() {
-    return createEditFormTemplate(this.#point, this.#destination, this.#offers);
+    return createEditFormTemplate(this._state);
+  }
+
+  reset(point, destination, allOffersByType, destinations) {
+    this.updateElement(
+      EditFormView.parsePointToState(point, destination, allOffersByType, destinations),
+    );
   }
 
   #formSubmitHandler = (evt) => {
@@ -162,4 +177,39 @@ export default class EditFormView extends AbstractView {
     evt.preventDefault();
     this.#handleRollupClick();
   };
+
+  #typeChangeHandler = (evt) => {
+    evt.preventDefault();
+    this.updateElement({
+      type: evt.target.value,
+      offerIds: [],
+    });
+  };
+
+  #destinationChangeHandler = (evt) => {
+    evt.preventDefault();
+    const destination = this._state.destinations.find((city) => city.name === evt.target.value);
+
+    if (destination) {
+      this.updateElement({
+        destination,
+        destinationId: destination.id,
+      });
+    }
+  };
+
+  #priceChangeHandler = (evt) => {
+    this._setState({ basePrice: evt.target.value });
+  };
+
+  #offersChangeHandler = (evt) => {
+    evt.preventDefault();
+    const offerId = Number(evt.target.id.replace('event-offer-', ''));
+    const offerIds = this._state.offerIds.includes(offerId) ? this._state.offerIds.filter((id) => id !== offerId) : [...this._state.offerIds, offerId];
+    this._setState({ offerIds });
+  };
+
+  static parsePointToState(point, destination, allOffersByType, destinations) {
+    return { ...point, destination, allOffersByType, destinations };
+  }
 }

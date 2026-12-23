@@ -19,7 +19,9 @@ export default class PointPresenter {
 
   #point = null;
   #destination = null;
-  #offers = null;
+  #selectedOffers = null;
+  #allOffersByType = null;
+  #destinations = null;
 
   #mode = Mode.DEFAULT;
 
@@ -29,18 +31,20 @@ export default class PointPresenter {
     this.#handleModeChange = onModeChange;
   }
 
-  init(point, destination, offers) {
+  init({ point, destination, selectedOffers, allOffersByType, destinations }) {
     const prevPointComponent = this.#pointComponent;
     const prevPointEditComponent = this.#pointEditComponent;
 
     this.#point = point;
     this.#destination = destination;
-    this.#offers = offers;
+    this.#selectedOffers = selectedOffers;
+    this.#allOffersByType = allOffersByType;
+    this.#destinations = destinations;
 
     this.#pointComponent = new PointView({
       point: this.#point,
       destination: this.#destination,
-      offers: this.#offers.selectedOffers,
+      offers: this.#selectedOffers,
       onRollupClick: this.#handleEditClick,
       onFavoriteClick: this.#handleFavoriteClick,
     });
@@ -48,7 +52,8 @@ export default class PointPresenter {
     this.#pointEditComponent = new EditFormView({
       point: this.#point,
       destination: this.#destination,
-      offers: this.#offers.allOffers,
+      allOffersByType: this.#allOffersByType,
+      destinations: this.#destinations,
       onFormSubmit: this.#handleFormSubmit,
       onRollupClick: this.#handleRollupClick,
     });
@@ -78,6 +83,7 @@ export default class PointPresenter {
 
   resetView() {
     if (this.#mode !== Mode.DEFAULT) {
+      this.#pointEditComponent.reset(this.#point, this.#destination, this.#allOffersByType, this.#destinations);
       this.#replaceFormToCard();
     }
   }
@@ -98,6 +104,7 @@ export default class PointPresenter {
   #escKeyDownHandler = (evt) => {
     if (evt.key === ESCAPE_KEY) {
       evt.preventDefault();
+      this.#pointEditComponent.reset(this.#point, this.#destination, this.#allOffersByType, this.#destinations);
       this.#replaceFormToCard();
     }
   };
@@ -107,6 +114,7 @@ export default class PointPresenter {
   };
 
   #handleRollupClick = () => {
+    this.#pointEditComponent.reset(this.#point, this.#destination, this.#allOffersByType, this.#destinations);
     this.#replaceFormToCard();
   };
 
