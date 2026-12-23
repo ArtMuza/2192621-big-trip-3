@@ -59,10 +59,9 @@ export default class BoardPresenter {
     return {
       point,
       destination: this.#pointsModel.getDestinationById(point.destinationId),
-      offers: {
-        selectedOffers: this.#pointsModel.getOffersByIds(point.offerIds),
-        allOffers: this.#pointsModel.getOffersByType(point.type)
-      }
+      selectedOffers: this.#pointsModel.getOffersByIds(point.offerIds),
+      allOffersByType: this.#pointsModel.offers,
+      destinations: this.#pointsModel.destinations
     };
   }
 
@@ -74,7 +73,7 @@ export default class BoardPresenter {
       onDataChange: this.#handlePointChange,
       onModeChange: this.#handleModeChange
     });
-    pointPresenter.init(pointData.point, pointData.destination, pointData.offers);
+    pointPresenter.init(pointData);
     this.#pointPresenters.set(point.id, pointPresenter);
   }
 
@@ -110,7 +109,7 @@ export default class BoardPresenter {
 
     const pointData = this.#getPointData(updatedPoint);
     this.#pointPresenters.get(updatedPoint.id)
-      .init(pointData.point, pointData.destination, pointData.offers);
+      .init(pointData);
   };
 
   #handleSortTypeChange = (sortType) => {
