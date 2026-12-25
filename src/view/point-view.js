@@ -3,7 +3,8 @@ import {
   humanizePointDate,
   humanizePointTime,
   formatMachineDate,
-  formatMachineDateTime
+  formatMachineDateTime,
+  humanizePointDuration
 } from '../utils/point.js';
 
 function createPointTemplate(point, destination, offers) {
@@ -16,6 +17,7 @@ function createPointTemplate(point, destination, offers) {
   const machineDate = formatMachineDate(dateFrom);
   const machineStartTime = formatMachineDateTime(dateFrom);
   const machineEndTime = formatMachineDateTime(dateTo);
+  const duration = humanizePointDuration(dateFrom, dateTo);
 
   const favoriteClass = isFavorite ? 'event__favorite-btn--active' : '';
   const offersTemplate = offers.map((offer) => `
@@ -38,7 +40,7 @@ function createPointTemplate(point, destination, offers) {
                     &mdash;
                     <time class="event__end-time" datetime="${machineEndTime}">${endTime}</time>
                   </p>
-                  <p class="event__duration">30M</p>
+                  <p class="event__duration">${duration}</p>
                 </div>
                 <p class="event__price">
                   &euro;&nbsp;<span class="event__price-value">${basePrice}</span>

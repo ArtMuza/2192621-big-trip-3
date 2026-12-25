@@ -102,11 +102,17 @@ export default class PointPresenter {
   }
 
   #escKeyDownHandler = (evt) => {
-    if (evt.key === ESCAPE_KEY) {
-      evt.preventDefault();
-      this.#pointEditComponent.reset(this.#point, this.#destination, this.#allOffersByType, this.#destinations);
-      this.#replaceFormToCard();
+    if (evt.key !== ESCAPE_KEY) {
+      return;
     }
+
+    if (evt.defaultPrevented) {
+      return;
+    }
+
+    evt.preventDefault();
+    this.#pointEditComponent.reset(this.#point, this.#destination, this.#allOffersByType, this.#destinations);
+    this.#replaceFormToCard();
   };
 
   #handleEditClick = () => {

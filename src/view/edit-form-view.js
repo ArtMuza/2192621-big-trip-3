@@ -3,6 +3,11 @@ import { humanizePointFormDate } from '../utils/point.js';
 import { capitalize } from '../utils/common.js';
 import { POINT_TYPES } from '../const.js';
 
+import flatpickr from 'flatpickr';
+import 'flatpickr/dist/flatpickr.min.css';
+
+const DATEPICKER_DATE_FORMAT = 'd/m/y H:i';
+
 const BLANK_POINT = {
   type: 'taxi',
   destinationId: null,
@@ -129,6 +134,9 @@ export default class EditFormView extends AbstractStatefulView {
   #handleFormSubmit = null;
   #handleRollupClick = null;
 
+  #startDatepicker = null;
+  #endDatepicker = null;
+
   constructor({ point = BLANK_POINT, destination = null, allOffersByType = {}, destinations = [], onFormSubmit, onRollupClick }) {
     super();
     this._setState(EditFormView.parsePointToState(point, destination, allOffersByType, destinations));
@@ -156,6 +164,8 @@ export default class EditFormView extends AbstractStatefulView {
 
     this.element.querySelector('.event__available-offers')
       .addEventListener('change', this.#offersChangeHandler);
+
+    this.#setDatepickers();
   }
 
   get template() {
@@ -166,6 +176,15 @@ export default class EditFormView extends AbstractStatefulView {
     this.updateElement(
       EditFormView.parsePointToState(point, destination, allOffersByType, destinations),
     );
+  }
+
+  removeElement() {
+    super.removeElement();
+
+    this.#startDatepicker?.destroy();
+    this.#endDatepicker?.destroy();
+    this.#startDatepicker = null;
+    this.#endDatepicker = null;
   }
 
   #formSubmitHandler = (evt) => {
@@ -195,6 +214,8 @@ export default class EditFormView extends AbstractStatefulView {
         destination,
         destinationId: destination.id,
       });
+    } else {
+      evt.target.value = this._state.destination?.name ?? '';
     }
   };
 
@@ -205,9 +226,49 @@ export default class EditFormView extends AbstractStatefulView {
   #offersChangeHandler = (evt) => {
     evt.preventDefault();
     const offerId = Number(evt.target.id.replace('event-offer-', ''));
-    const offerIds = this._state.offerIds.includes(offerId) ? this._state.offerIds.filter((id) => id !== offerId) : [...this._state.offerIds, offerId];
+    const offerIds = this._state.offerIds.includes(offerId)
+      ? this._state.offerIds.filter((id) => id !== offerId)
+      : [...this._state.offerIds, offerId];
     this._setState({ offerIds });
   };
+
+  #dateFromChangeHandler = ([date]) => {
+    this._setState({ dateFrom: date });
+    this.#endDatepicker.set('minDate', date);
+  };
+
+  #dateToChangeHandler = ([date]) => {
+    this._setState({ dateTo: date });
+    this.#startDatepicker.set('maxDate', date);
+  };
+
+  #createDatepicker(inputElement, defaultDate, onChange, extraOptions = {}) {
+    return flatpickr(inputElement, {
+      dateFormat: DATEPICKER_DATE_FORMAT,
+      enableTime: true,
+      'time_24hr': true,
+      closeOnSelect: false,
+      defaultDate,
+      onChange,
+      ...extraOptions
+    });
+  }
+
+  #setDatepickers() {
+    const [startDateInput, endDateInput] = this.element.querySelectorAll('.event__input--time');
+    this.#startDatepicker = this.#createDatepicker(
+      startDateInput,
+      this._state.dateFrom,
+      this.#dateFromChangeHandler,
+      { maxDate: this._state.dateTo }
+    );
+    this.#endDatepicker = this.#createDatepicker(
+      endDateInput,
+      this._state.dateTo,
+      this.#dateToChangeHandler,
+      { minDate: this._state.dateFrom }
+    );
+  }
 
   static parsePointToState(point, destination, allOffersByType, destinations) {
     return { ...point, destination, allOffersByType, destinations };
