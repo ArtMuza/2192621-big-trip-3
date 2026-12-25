@@ -13,6 +13,12 @@ const DateFormat = {
   MACHINE_DATE_TIME: 'YYYY-MM-DDTHH:mm'
 };
 
+const PAD_LENGTH = 2;
+const PAD_CHAR = '0';
+const MINUTES_IN_HOUR = 60;
+const HOURS_IN_DAY = 24;
+const MINUTES_IN_DAY = MINUTES_IN_HOUR * HOURS_IN_DAY;
+
 const humanizePointDate = (date) => date ? dayjs(date).format(DateFormat.DATE).toUpperCase() : '';
 
 const humanizePointFormDate = (date) => date ? dayjs(date).format(DateFormat.FORM_DATE) : '';
@@ -41,6 +47,25 @@ const sortPointByTime = (pointA, pointB) => {
 
 const sortPointByPrice = (pointA, pointB) => pointB.basePrice - pointA.basePrice;
 
+const padNumber = (number) => String(number).padStart(PAD_LENGTH, PAD_CHAR);
+
+const humanizePointDuration = (dateFrom, dateTo) => {
+  const durationInMinutes = dayjs(dateTo).diff(dayjs(dateFrom), 'minute');
+  const days = Math.floor(durationInMinutes / MINUTES_IN_DAY);
+  const hours = Math.floor((durationInMinutes % MINUTES_IN_DAY) / MINUTES_IN_HOUR);
+  const minutes = durationInMinutes % MINUTES_IN_HOUR;
+
+  if (days > 0) {
+    return `${padNumber(days)}D ${padNumber(hours)}H ${padNumber(minutes)}M`;
+  }
+
+  if (hours > 0) {
+    return `${padNumber(hours)}H ${padNumber(minutes)}M`;
+  }
+
+  return `${padNumber(minutes)}M`;
+};
+
 export {
   humanizePointDate,
   humanizePointFormDate,
@@ -52,5 +77,6 @@ export {
   isPointPresent,
   sortPointByDay,
   sortPointByTime,
-  sortPointByPrice
+  sortPointByPrice,
+  humanizePointDuration
 };
